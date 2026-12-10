@@ -94,3 +94,26 @@ footer a{color:#b8c0cc}
 html[lang=ja] body{letter-spacing:0;line-height:1.7}
 html[lang=ja] h1,html[lang=ja] h2,html[lang=ja] h3{letter-spacing:-.01em;line-height:1.3}
 @media(max-width:720px){section{padding:52px 5vw}.hero.big{padding:72px 5vw}header.top{position:static}}
+.studio{display:flex;flex-wrap:wrap;gap:32px;align-items:flex-start}
+.studio .panel{flex:1 1 300px;max-width:400px;display:flex;flex-direction:column;gap:22px;padding:26px;background:#0b1324;border-top:2px solid #30b299}
+.studio .views{flex:999 1 560px;min-width:0}
+.studio label,.studio .lab{display:block;font-size:15px;color:#b8c0cc;margin-bottom:8px}
+.studio select,.studio input[type=range]{width:100%;font:inherit;font-size:16px}
+.studio select{padding:11px 12px;background:#000316;color:#fff;border:1px solid rgba(255,255,255,.4)}
+#drop{display:block;padding:26px 18px;border:1px dashed rgba(255,255,255,.5);text-align:center;cursor:pointer;color:#fff;font-size:17px;margin:0}
+#drop.over,#drop:hover{background:#101b33;border-color:#30b299}
+#drop input{position:absolute;opacity:0;width:1px;height:1px}
+.zrow{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;margin-bottom:12px}
+.zrow .sw{flex:0 0 30px;height:30px;border:1px solid rgba(255,255,255,.5)}
+.zrow .zl{flex:1 1 60px;font-size:15px;color:#d5dbe4}
+.zrow select{flex:3 1 170px;min-width:0;padding:8px 10px}
+.hint{margin:0;font-size:15px;color:#b8c0cc}
+.vgrid{display:flex;flex-wrap:wrap;gap:16px}
+.vgrid figure{flex:1 1 240px;margin:0;min-width:0}
+.vgrid canvas{display:block;width:100%;height:auto;background:#0b1324}
+.vgrid figcaption{font-size:15px;color:#b8c0cc;margin-top:8px}
+.vgrid figcaption b{display:block;color:#fff;font-weight:500;font-size:18px}
+#empty{padding:80px 24px;border:1px solid rgba(255,255,255,.2);text-align:center;color:#b8c0cc;font-size:18px}
+#status{min-height:24px;font-size:16px;color:#ffd27a}
+.working .studio .views{opacity:.55}
+.studio .btn{text-align:center;cursor:pointer;font-family:inherit;width:100%}
