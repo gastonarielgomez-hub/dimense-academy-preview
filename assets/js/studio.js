@@ -16,6 +16,61 @@ var PAT=[
 {id:'rings',f:function(x,y,p){var c=13*p,dx=mod(x,c)-c/2,dy=mod(y,c)-c/2;return mod(Math.sqrt(dx*dx+dy*dy),2.6*p)<1.1*p}}
 ];
 var PIDX={};PAT.forEach(function(q,i){PIDX[q.id]=i});
+
+// ---- tile motifs (bundled DIMENSE samples, imported images and Photoshop .pat libraries)
+function erodeRun(src,w,h,r,val){ // square erosion of pixels equal to val, wrapping (tiles repeat)
+  var a=new Uint8Array(w*h),b=new Uint8Array(w*h),x,y,k,ok;
+  for(y=0;y<h;y++)for(x=0;x<w;x++){ok=1;for(k=-r;k<=r;k++)if(src[y*w+mod(x+k,w)]!==val){ok=0;break}a[y*w+x]=ok}
+  for(y=0;y<h;y++)for(x=0;x<w;x++){ok=1;for(k=-r;k<=r;k++)if(!a[mod(y+k,h)*w+x]){ok=0;break}b[y*w+x]=ok}return b}
+function lostAt(t,r,val){ // share of val pixels that would disappear in an opening of radius r
+  var e=erodeRun(t.data,t.w,t.h,r,val),d=erodeRun(e,t.w,t.h,r,0),n=0,keep=0;for(var i=0;i<t.data.length;i++)if(t.data[i]===val){n++;if(!d[i])keep++}return n?1-keep/n:0}
+function addTile(name,w,h,data){ // data: 1 = black (structural ink), 0 = white
+  if(w<8||h<8||w*h>6e6)return null;var t={w:w,h:h,data:data},auto=1,F=[1,1.5,2,3,4];
+  var ink=0;for(var i=0;i<data.length;i++)ink+=data[i];ink/=data.length;if(ink<0.03||ink>0.97)return null;
+  for(var k=0;k<F.length;k++){auto=F[k];var r=Math.max(1,Math.floor(3/auto));if(auto>=4||(lostAt(t,r,1)<0.25&&lostAt(t,r,0)<0.25))break}
+  var m={id:'t'+(PAT.length),name:name+(auto>1?' ×'+auto:''),tile:t,auto:auto,f:function(x,y,p){var sc=p/8*auto;return data[(mod(y/sc,h)|0)*w+(mod(x/sc,w)|0)]===1}};
+  PAT.push(m);PIDX[m.id]=PAT.length-1;return m}
+function tileFromImage(name,im){var w=im.naturalWidth,h=im.naturalHeight,k=Math.min(1,2000/Math.max(w,h));w=Math.round(w*k);h=Math.round(h*k);var c=document.createElement('canvas');c.width=w;c.height=h;var x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(im,0,0,w,h);
+  var d=x.getImageData(0,0,w,h).data,o=new Uint8Array(w*h);for(var i=0;i<w*h;i++)o[i]=(d[i*4]*0.299+d[i*4+1]*0.587+d[i*4+2]*0.114)<128?1:0;return addTile(name,w,h,o)}
+function parsePat(buf){ // Adobe Photoshop pattern file (8BPT)
+  var dv=new DataView(buf),p=0,out=[];function u8(){return dv.getUint8(p++)}function u16(){p+=2;return dv.getUint16(p-2)}function u32(){p+=4;return dv.getUint32(p-4)}
+  if(u32()!==0x38425054)throw new Error('not a .pat file');u16();var count=u32();
+  for(var n=0;n<count&&p<buf.byteLength-30;n++){
+    u32();var mode=u32(),h=u16(),w=u16(),nl=u32(),name='';for(var i=0;i<nl;i++){var ch=u16();if(ch)name+=String.fromCharCode(ch)}
+    var il=u8();p+=il;if(mode===2)p+=768;
+    u32();var len=u32(),end=p+len;p+=16;var nch=u32(),chans=[];
+    for(var c=0;c<nch+2&&p+8<=end;c++){var written=u32();if(!written)continue;var l=u32();if(!l)continue;var cend=p+l;u32();var top=u32(),left=u32(),bot=u32(),right=u32(),depth=u16(),comp=u8(),cw=right-left,chh=bot-top,bps=depth>>3||1,row=cw*bps,px=new Uint8Array(cw*chh);
+      if(comp===0){for(var y=0;y<chh;y++)for(var x=0;x<cw;x++)px[y*cw+x]=dv.getUint8(p+y*row+x*bps)}
+      else{var cnt=[];for(y=0;y<chh;y++)cnt.push(u16());for(y=0;y<chh;y++){var q=p,e=p+cnt[y],xo=0,line=new Uint8Array(row);while(q<e&&xo<row){var b=dv.getInt8(q++);if(b>=0){for(i=0;i<=b&&xo<row;i++)line[xo++]=dv.getUint8(q++)}else if(b!==-128){var v=dv.getUint8(q++);for(i=0;i<=-b&&xo<row;i++)line[xo++]=v}}
+          for(x=0;x<cw;x++)px[y*cw+x]=line[x*bps];p=e}}
+      if(chans.length<4&&cw===w&&chh===h)chans.push(px);p=cend}
+    p=end;if(!chans.length||w*h>6e6)continue;var d=new Uint8Array(w*h);
+    for(i=0;i<w*h;i++){var g=mode===3&&chans.length>=3?chans[0][i]*0.299+chans[1][i]*0.587+chans[2][i]*0.114:mode===4&&chans.length>=4?Math.min(chans[0][i],chans[1][i],chans[2][i],chans[3][i]):chans[0][i];d[i]=g<128?1:0}
+    out.push({name:name||('Pattern '+(n+1)),w:w,h:h,data:d})}
+  return out}
+// ---- minimum line: flip runs narrower than wmin (image borders excluded), black then white then black
+function thinPass(S,W,H,wmin,val,count){var other=255-val,n=0,x,y,st0;
+  for(y=0;y<H;y++){st0=-1;for(x=0;x<=W;x++){var on=x<W&&S[y*W+x]===val;if(on&&st0<0)st0=x;else if(!on&&st0>=0){if(x-st0<wmin&&st0>0&&x<W){n+=x-st0;if(!count)for(var k=st0;k<x;k++)S[y*W+k]=other}st0=-1}}}
+  for(x=0;x<W;x++){st0=-1;for(y=0;y<=H;y++){on=y<H&&S[y*W+x]===val;if(on&&st0<0)st0=y;else if(!on&&st0>=0){if(y-st0<wmin&&st0>0&&y<H){n+=y-st0;if(!count)for(k=st0;k<y;k++)S[k*W+x]=other}st0=-1}}}
+  return n}
+function minLine(S,W,H,wmin){var fixed=0;if(wmin<2)return{fixed:0,left:0};for(var i=0;i<2;i++){fixed+=thinPass(S,W,H,wmin,0,false);fixed+=thinPass(S,W,H,wmin,255,false)}fixed+=thinPass(S,W,H,wmin,0,false);
+  return{fixed:fixed/(W*H),left:(thinPass(S,W,H,wmin,0,true)+thinPass(S,W,H,wmin,255,true))/(W*H)}}
+// ---- PDF with the colour image plus a spot colorant named S (overprinting)
+function deflate(u8){return new Response(new Blob([u8]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer().then(function(b){return new Uint8Array(b)})}
+function buildPdf(W,H,jpg,S,cm){var row=(W+7)>>3,bits=new Uint8Array(row*H);for(var y=0;y<H;y++)for(var x=0;x<W;x++)if(S[y*W+x])bits[y*row+(x>>3)]|=128>>(x&7);
+  return deflate(bits).then(function(z){var enc=new TextEncoder(),parts=[],off=[],pos=0;function add(a){if(typeof a==='string')a=enc.encode(a);parts.push(a);pos+=a.length}
+    var pw=(cm[0]/2.54*72).toFixed(3),ph=(cm[1]/2.54*72).toFixed(3),content='q '+pw+' 0 0 '+ph+' 0 0 cm /Im0 Do Q\nq /GS0 gs /CS0 cs 1 scn '+pw+' 0 0 '+ph+' 0 0 cm /Im1 Do Q\n';
+    function obj(n,body,stream){off[n]=pos;add(n+' 0 obj\n'+body);if(stream){add('\nstream\n');add(stream);add('\nendstream')}add('\nendobj\n')}
+    add('%PDF-1.4\n%âãÏÓ\n');
+    obj(1,'<< /Type /Catalog /Pages 2 0 R >>');obj(2,'<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
+    obj(3,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+pw+' '+ph+'] /Contents 4 0 R /Resources << /XObject << /Im0 5 0 R /Im1 6 0 R >> /ExtGState << /GS0 7 0 R >> /ColorSpace << /CS0 8 0 R >> >> >>');
+    obj(4,'<< /Length '+content.length+' >>',content);
+    obj(5,'<< /Type /XObject /Subtype /Image /Width '+W+' /Height '+H+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+jpg.length+' >>',jpg);
+    obj(6,'<< /Type /XObject /Subtype /Image /Width '+W+' /Height '+H+' /ImageMask true /BitsPerComponent 1 /Decode [0 1] /Filter /FlateDecode /Length '+z.length+' >>',z);
+    obj(7,'<< /Type /ExtGState /OP true /op true /OPM 1 >>');
+    obj(8,'[ /Separation /S /DeviceCMYK << /FunctionType 2 /Domain [0 1] /C0 [0 0 0 0] /C1 [0 0 1 0] /N 1 >> ]');
+    var xr=pos,t='xref\n0 9\n0000000000 65535 f \n';for(var i=1;i<=8;i++)t+=('0000000000'+off[i]).slice(-10)+' 00000 n \n';
+    add(t+'trailer\n<< /Size 9 /Root 1 0 R >>\nstartxref\n'+xr+'\n%%EOF\n');return new Blob(parts,{type:'application/pdf'})})}
 var SIZES={'35x50':[2067,2953],'50x70':[2953,4134]};
 var st={img:null,min:8,size:'35x50',method:'auto',scale:1,an:null,assign:[],busy:false};
 
@@ -90,6 +145,7 @@ function render(W,H,fine){
       if(edge===1)S[o]=0;else if(edge===2)S[o]=255;else{var f=fs[l0];S[o]=f===1?255:f===2?0:(f(x,y,p)?0:255)}}
   }
   if(fine){var fl=new Float32Array(W*H);for(o=0;o<W*H;o++)fl[o]=S[o];boxBlur(fl,W,H,2,1);for(o=0;o<W*H;o++)S[o]=fl[o]>=128?255:0}
+  render.check=minLine(S,W,H,Math.round(st.min*0.75*s));
   return S}
 
 function relief(rgba,S,W,H,s){ // black = sunken, white = raised, light from the top left
@@ -112,7 +168,7 @@ function draw(){
 }
 function zonesUI(){
   var box=$('zones');box.innerHTML='';
-  function sel(val,cb){var s=document.createElement('select');[['raised',T.raised],['sunken',T.sunken]].concat(PAT.map(function(q){return[q.id,T.pat[q.id]]})).forEach(function(o){var e=document.createElement('option');e.value=o[0];e.textContent=o[1];s.appendChild(e)});s.value=val;s.onchange=function(){cb(s.value);draw()};return s}
+  function sel(val,cb){var s=document.createElement('select');[['raised',T.raised],['sunken',T.sunken]].concat(PAT.map(function(q){return[q.id,T.pat[q.id]||q.name]})).forEach(function(o){var e=document.createElement('option');e.value=o[0];e.textContent=o[1];s.appendChild(e)});s.value=val;s.onchange=function(){cb(s.value);draw()};return s}
   function row(sw,label,s){var r=document.createElement('div');r.className='zrow';var b=document.createElement('span');b.className='sw';b.style.background=sw;var t=document.createElement('span');t.className='zl';t.textContent=label;r.appendChild(b);r.appendChild(t);r.appendChild(s);box.appendChild(r)}
   if(isPhoto()){row('#1a2230',T.dark,sel(st.tone[0],function(v){st.tone[0]=v}));row('#7d8696',T.mid,sel(st.tone[1],function(v){st.tone[1]=v}));
     var r=document.createElement('p');r.className='hint';r.textContent=T.light;box.appendChild(r)}
@@ -120,7 +176,7 @@ function zonesUI(){
 }
 function busy(on,msg){st.busy=on;$('status').textContent=msg||'';document.body.classList.toggle('working',on)}
 function later(f){setTimeout(f,30)}
-function run(reAn){if(!st.img)return;busy(true,T.working);later(function(){try{if(reAn||!st.an)analyse();zonesUI();draw();if(window.__bench)$('info').textContent+=' | '+window.__bench()+' far='+st.an.far;$('work').hidden=false;$('empty').hidden=true;busy(false,'')}catch(e){busy(false,T.error);console.error(e)}})}
+function run(reAn){if(!st.img)return;busy(true,T.working);later(function(){try{if(reAn||!st.an)analyse();zonesUI();draw();if(window.__bench)$('info').textContent+=' | '+window.__bench()+' chk='+JSON.stringify(render.check);if(/[?&]pdf=1/.test(location.search))makePdf().then(function(r){return fetch('/upload',{method:'POST',body:r.blob})}).catch(function(e){fetch('/upload',{method:'POST',body:'ERR '+e})});if(/[?&]pat=([^&]+)/.test(location.search))window.__addPat(RegExp.$1).then(function(x){$('info').textContent+=' | PAT '+x},function(e){$('info').textContent+=' | PATERR '+e});$('work').hidden=false;$('empty').hidden=true;busy(false,'')}catch(e){busy(false,T.error);console.error(e)}})}
 function load(src){var im=new Image();im.onload=function(){st.img=im;st.an=null;run(true)};im.onerror=function(){busy(false,T.error)};im.src=src}
 function save(cv,name){cv.toBlob(function(b){var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},4000)},'image/png')}
 
@@ -133,8 +189,21 @@ $('oMin').onchange=function(e){st.min=+e.target.value;run(false)};
 $('oSize').onchange=function(e){st.size=e.target.value;run(true)};
 $('oMethod').onchange=function(e){st.method=e.target.value;run(false)};
 $('oScale').oninput=function(e){st.scale=+e.target.value;$('oScaleV').textContent=st.scale.toFixed(1)+'×';draw()};
-$('dS').onclick=function(){busy(true,T.exporting);later(function(){var F=full(),S=render(F[0],F[1],true),c=document.createElement('canvas');put(c,F[0],F[1],gray(S,F[0]*F[1]));save(c,'DIMENSE_S-channel_'+st.size+'cm_150ppi.png');busy(false,'')})};
-$('dC').onclick=function(){busy(true,T.exporting);later(function(){var F=full();save(cropTo(F[0],F[1]),'DIMENSE_image_'+st.size+'cm_150ppi.png');busy(false,'')})};
+$('dS').onclick=function(){if(!st.an)return;busy(true,T.exporting);later(function(){var F=full(),S=render(F[0],F[1],true),k=render.check,c=document.createElement('canvas');put(c,F[0],F[1],gray(S,F[0]*F[1]));save(c,'DIMENSE_S-channel_'+st.size+'cm_150ppi.png');busy(false,T.checked.replace('{f}',(k.fixed*100).toFixed(2)).replace('{l}',(k.left*100).toFixed(2)))})};
+function blobBytes(cv,type,q){return new Promise(function(ok){cv.toBlob(function(b){b.arrayBuffer().then(function(a){ok(new Uint8Array(a))})},type,q)})}
+function saveBlob(b,name){var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},4000)}
+function makePdf(){var F=full(),S=render(F[0],F[1],true),chk=render.check,land=F[0]>F[1],sz=st.size.split('x').map(Number),cm=land?[sz[1],sz[0]]:sz;
+  return blobBytes(cropTo(F[0],F[1]),'image/jpeg',0.95).then(function(j){return buildPdf(F[0],F[1],j,S,cm)}).then(function(b){return{blob:b,check:chk,S:S,W:F[0],H:F[1]}})}
+window.__makePdf=makePdf;
+$('dP').onclick=function(){if(!st.an)return;busy(true,T.exporting);later(function(){makePdf().then(function(r){saveBlob(r.blob,'DIMENSE_'+st.size+'cm_S.pdf');busy(false,T.checked.replace('{f}',(r.check.fixed*100).toFixed(2)).replace('{l}',(r.check.left*100).toFixed(2)))}).catch(function(e){console.error(e);busy(false,T.error)})})};
+function addFiles(files){var jobs=[].map.call(files,function(f){var nm=f.name.replace(/\.[^.]+$/,'');
+  if(/\.pat$/i.test(f.name))return f.arrayBuffer().then(function(b){return parsePat(b).map(function(t){return addTile(t.name,t.w,t.h,t.data)}).filter(Boolean).length});
+  return new Promise(function(ok){var im=new Image();im.onload=function(){ok(tileFromImage(nm,im)?1:0)};im.onerror=function(){ok(0)};im.src=URL.createObjectURL(f)})});
+  busy(true,T.working);return Promise.all(jobs.map(function(j){return Promise.resolve(j).catch(function(e){console.error(e);return 0})})).then(function(r){var n=r.reduce(function(a,b){return a+b},0);if(st.an)zonesUI();busy(false,T.added.replace('{n}',n).replace('{t}',PAT.length))})}
+$('motifs').addEventListener('change',function(e){addFiles(e.target.files)});
+window.__addPat=function(url){return fetch(url).then(function(r){return r.arrayBuffer()}).then(function(b){var a=parsePat(b);return a.map(function(t){var m=addTile(t.name,t.w,t.h,t.data);return t.name+' '+t.w+'x'+t.h+(m?' ok '+m.name:' rejected')}).join(' | ')})};
+[1,2,3,6].forEach(function(n){var im=new Image();im.onload=function(){tileFromImage('DIMENSE '+n,im);if(st.an)zonesUI()};im.src='../assets/motifs/dimense-'+n+'.png'});
+$('dC').onclick=function(){if(!st.an)return;busy(true,T.exporting);later(function(){var F=full();save(cropTo(F[0],F[1]),'DIMENSE_image_'+st.size+'cm_150ppi.png');busy(false,'')})};
 $('dR').onclick=function(){save($('cvR'),'DIMENSE_relief-preview.png')};
 if(/[?&]bench=1/.test(location.search))window.__bench=function(){var F=full(),t=performance.now(),S=render(F[0],F[1],true),k=0;for(var i=0;i<S.length;i++)if(S[i]!==0&&S[i]!==255)k++;return Math.round(performance.now()-t)+'ms '+F.join('x')+' nonBW='+k+' bnd='+st.an.bnd.toFixed(3)};
 if(/[?&]demo=(\w+)/.test(location.search))load('../assets/img/'+(RegExp.$1==='photo'?'tex-bluesplash':'sample-graphic')+'.jpg');

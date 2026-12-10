@@ -41,8 +41,9 @@
 <label for="oMin" style="margin-top:14px">メディア</label><select id="oMin"><option value="8">標準メディア · 最小線幅 8 px</option><option value="12">Extra メディア · 最小線幅 12 px</option></select>
 <label for="oMethod" style="margin-top:14px">方式</label><select id="oMethod"><option value="auto">自動</option><option value="graphic">グラフィック：フラットな色</option><option value="image">イメージ：写真やグラデーション</option></select></div>
 <div><span class="lab">3 · 色ごとのモチーフ</span><div id="zones"><p class="hint">デザインを読み込むと、色のゾーンがここに表示されます。</p></div>
-<label for="oScale" style="margin-top:14px">モチーフの大きさ <span id="oScaleV">1.0×</span></label><input id="oScale" type="range" min="1" max="3" step="0.1" value="1"></div>
-<div style="display:flex;flex-direction:column;gap:10px"><span class="lab" style="margin:0">4 · ダウンロード</span><button class="btn" id="dS">S チャンネル（PNG・出力サイズ）</button><button class="btn ghost" id="dC">出力サイズの画像（PNG）</button><button class="btn ghost" id="dR">レリーフプレビュー（PNG）</button><div id="status" role="status"></div></div>
+<label for="oScale" style="margin-top:14px">モチーフの大きさ <span id="oScaleV">1.0×</span></label><input id="oScale" type="range" min="1" max="3" step="0.1" value="1">
+<label class="btn ghost" for="motifs" style="margin:16px 0 0;color:#fff;font-size:16px;padding:11px 14px">モチーフを追加<input id="motifs" type="file" accept=".pat,image/*" multiple style="position:absolute;opacity:0;width:1px;height:1px"></label><p class="hint" style="margin-top:8px">Photoshop の .pat ライブラリ、または白黒画像（PNG、JPG）。</p></div>
+<div style="display:flex;flex-direction:column;gap:10px"><span class="lab" style="margin:0">4 · ダウンロード</span><button class="btn" id="dP">S 特色入り PDF</button><button class="btn ghost" id="dS">S チャンネル（PNG・出力サイズ）</button><button class="btn ghost" id="dC">出力サイズの画像（PNG）</button><button class="btn ghost" id="dR">レリーフプレビュー（PNG）</button><div id="status" role="status"></div></div>
 </div>
 <div class="views"><div id="empty">デザインを読み込むと、S チャンネルとレリーフのシミュレーションが表示されます。</div><div id="work" hidden><div class="vgrid">
 <figure><canvas id="cvO"></canvas><figcaption><b>デザイン</b>出力サイズに合わせてトリミング。</figcaption></figure>
@@ -58,13 +59,13 @@
 <div class="card"><h3>色のゾーン</h3><p>画像を最大7つの色ゾーンに分け、背景を判別します。</p></div>
 <div class="card"><h3>ゾーンごとのモチーフ</h3><p>背景には落ち着いたモチーフ、暗い色や鮮やかな色にはそれぞれ別のモチーフ。どれも変更できます。</p></div>
 <div class="card"><h3>構造的な輪郭</h3><p>各要素のまわりに沈んだ線、モチーフの手前にレリーフの余白を入れ、形をくっきり保ちます。</p></div>
-<div class="card"><h3>最小線幅</h3><p>モチーフは 150 ppi で 8 px 以上（Extra メディアは 12 px）の線で、完全な白黒で描かれます。</p></div>
+<div class="card"><h3>最小線幅</h3><p>S チャンネル全体を 150 ppi でチェックします。基準（8 px、Extra メディアは 12 px）より細い線は補正し、線の細い取り込みモチーフは拡大します。</p></div>
 </div>
 <h3 style="margin:48px 0 14px">ダウンロードから出力まで</h3>
 <ol style="margin:0;padding-left:22px;font-size:18px;max-width:820px;line-height:1.6"><li>出力サイズの画像を Adobe Photoshop で開き、CMYK（Coated FOGRA39、8 bit、150 ppi）に変換します。</li><li>「S」という名前の特色チャンネルを新規作成し、S チャンネルの PNG を貼り付けます。</li><li>PDF で保存し、VersaWorks で処理します。</li><li>出力前に、DIMENSE 公式プレビューツールで仕上がりを確認します。</li></ol>
-<p class="note">画像はブラウザ内で処理され、アップロードされることはありません。この最初のバージョンでは10種類の内蔵モチーフを使用します。DIMENSE パターンライブラリ（.pat）と、S 特色チャンネル付き印刷用 PDF の直接書き出しは、正式版ポータルで対応予定です。</p>
+<p class="note">画像とモチーフはブラウザ内で処理され、アップロードされることはありません。PDF は RGB の画像と、オーバープリント設定の特色「S」としてのレリーフで構成されます。VersaWorks での検証はまだ行っていないため、先にテスト出力を行ってください。Photoshop で編集を続ける場合は、2つの PNG と上記の手順をご利用ください。</p>
 </section>
-<script>window.STUDIO_T={"pat": {"calm": "ゆるやかな波（背景向き）", "vlines": "縦ライン", "hlines": "横ライン", "diag": "斜めライン", "grid": "グリッド", "dots": "ドット", "waves": "細かい波", "cross": "クロスハッチ", "weave": "織り目", "rings": "リング"}, "raised": "無地（レリーフあり）", "sunken": "無地（レリーフなし）", "bg": "背景", "dark": "暗部", "mid": "中間調", "light": "明るい部分は無地のレリーフになります。輪郭は沈んだ線として描かれます。", "working": "処理中…", "exporting": "ファイルを準備中…", "error": "この画像は処理できませんでした。JPG または PNG をお試しください。", "mGraphic": "グラフィック方式", "mImage": "イメージ方式", "info": "{m} · 出力 {w} × {h} px（150 ppi）· 構造インク {i}% · 最小線幅 {l} px"};</script>
+<script>window.STUDIO_T={"pat": {"calm": "ゆるやかな波（背景向き）", "vlines": "縦ライン", "hlines": "横ライン", "diag": "斜めライン", "grid": "グリッド", "dots": "ドット", "waves": "細かい波", "cross": "クロスハッチ", "weave": "織り目", "rings": "リング"}, "raised": "無地（レリーフあり）", "sunken": "無地（レリーフなし）", "bg": "背景", "dark": "暗部", "mid": "中間調", "light": "明るい部分は無地のレリーフになります。輪郭は沈んだ線として描かれます。", "working": "処理中…", "exporting": "ファイルを準備中…", "error": "この画像は処理できませんでした。JPG または PNG をお試しください。", "checked": "最小線幅チェック：S チャンネルの {f}% を補正、{l}% が基準未満。", "added": "{n} 個のモチーフを追加しました（合計 {t}）。", "mGraphic": "グラフィック方式", "mImage": "イメージ方式", "info": "{m} · 出力 {w} × {h} px（150 ppi）· 構造インク {i}% · 最小線幅 {l} px"};</script>
 <script src="../assets/js/studio.js"></script>
 
 </main>
