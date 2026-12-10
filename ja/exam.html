@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>サンプル試験 · DIMENSE Academy</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<div class="proto">dimenseacademy.com のデザインプレビューです。ログインとダウンロードはまだ利用できません。</div>
+<header class="top">
+<a class="brand" href="index.html"><img class="r" src="../assets/img/rolanddg.png" alt="Roland DG"><i></i><img class="d" src="../assets/img/dimense.png" alt="DIMENSE"><span>Academy</span></a>
+<nav class="main" aria-label="Main">
+<a href="academy.html">アカデミー</a>
+<a href="certification.html" class="on">認定プログラム</a>
+<a href="design.html">デザインとテクスチャー</a>
+<a href="media.html">メディアと認証</a>
+<a href="installation.html">施工</a>
+<a href="gallery.html">ギャラリー</a>
+<a href="resources.html">リソース</a>
+<a href="access.html">アクセス権</a>
+</nav>
+<div class="tools"><a class="lg" href="../en/exam.html" hreflang="en">EN</a><a class="lg" href="../es/exam.html" hreflang="es">ES</a><a class="lg on" href="../ja/exam.html" hreflang="ja">日本語</a><a class="btn sm" href="access.html">ログイン</a></div>
+</header>
+<main>
+<div class="hero" style="background-image:linear-gradient(90deg,rgba(0,3,22,.92) 0%,rgba(0,3,22,.6) 55%,rgba(0,3,22,.2) 100%),url(../assets/img/tex-buildings.jpg)">
+<div class="cm tl"></div><div class="cm tr"></div><div class="cm bl"></div><div class="cm br"></div>
+<p class="crumb"><a href="index.html">ホーム</a> / <a href="certification.html">認定プログラム</a> / サンプル試験</p>
+<h1>知識を確かめる</h1>
+<p class="lead">認定プログラムの各ブロックから 10 問。その場で採点します。</p>
+
+</div>
+<section style="padding-top:48px">
+<p class="kick">サンプル試験</p>
+<h2>ブロックを選んで、力試し</h2>
+<div class="chips" id="exTabs"></div>
+<p class="hint" id="exIntro" style="margin-top:16px"></p>
+<div id="exStart" style="margin-top:20px"><button class="btn" id="exGo" style="cursor:pointer;font-family:inherit"></button></div>
+<div id="exTimer" class="hint" role="timer" style="margin-top:20px;color:#ffd27a"></div>
+<form id="exForm" hidden></form>
+<div id="exResult" role="status" hidden></div>
+<div id="exCert" hidden></div>
+</section>
+<section class="sand">
+<p class="kick">サンプルと正式な試験</p>
+<h2>正式な試験との違い</h2>
+<div class="grid">
+<div class="card"><h3>問題数</h3><p>問題バンクからランダムに 30 問。同じ試験は二つとありません。</p></div>
+<div class="card"><h3>アカウント</h3><p>結果、受験回数、日付は個人アカウントに保存されます。</p></div>
+<div class="card"><h3>実技課題</h3><p>認定証は、評価者が実技課題を承認した後に発行されます。</p></div>
+<div class="card"><h3>照会できる認定証</h3><p>認定証には固有番号があり、公開ディレクトリで誰でも照会できます。</p></div>
+</div>
+<p class="note">サンプル試験はブラウザ内で動作します。サーバーへの送信・保存は行われず、サンプル認定証に効力はありません。問題は開始前に Roland DG の確認が必要です。</p>
+</section>
+<script>window.EXAM={"ui": {"question": "問題 {n} / {t}", "submit": "解答を送信", "missing": "すべての問題に答えてください。未解答：{n} 問", "passT": "合格", "failT": "もう少しです", "score": "{t} 問中 {c} 問正解 · {p} %", "passP": "合格基準の 80 % に達しました。正式な試験では、この結果がアカウントに保存されます。", "failP": "合格には 80 % が必要です。下の解答を確認して、もう一度挑戦してください。", "retry": "もう一度受ける", "right": "正解", "yours": "あなたの解答", "certBtn": "サンプル認定証を見る", "name": "お名前", "namePh": "氏名", "printBtn": "印刷 / PDF で保存", "certK": "認定証", "certL": "下記の者が", "certM": "次の試験に合格したことを証します", "certD": "日付", "certN": "認定番号", "certV": "有効期限", "sample": "サンプル · 無効", "done": "合格済み", "mins": "残り {m} 分", "timeup": "時間切れです。解答を送信しました。", "start": "開始", "intro": "10 問 · 10 分 · 合格基準 80 %"}, "exams": [{"id": "F", "name": "基礎", "cert": "DIMENSE Foundation", "q": [{"q": "DIMENSE の出力で、レリーフはどこにできますか？", "o": ["Structural（S）インクがない部分。オーブンでメディアが発泡する", "Structural（S）インクが最も多い部分", "画像が最も暗い部分", "レリーフは最初からメディアについている"]}, {"q": "レリーフの最大の高さは？", "o": ["最大 2 mm", "最大 0.3 mm", "最大 5 mm", "最大 10 mm"]}, {"q": "DA-640 が使うインクは？", "o": ["水性 CMYK と透明の Structural（S）インク", "溶剤 CMYK とホワイト", "UV CMYK とニス", "ラテックス CMYK とプライマー"]}, {"q": "DIMENSE のデータを処理する RIP は？", "o": ["VersaWorks 7", "VersaWorks 6", "汎用プロファイルを入れた任意の RIP", "不要。Photoshop から直接出力する"]}, {"q": "DS Media のロール幅は 160 cm です。印刷可能幅は？", "o": ["153 cm", "160 cm", "137 cm", "100 cm"]}, {"q": "使用前に、ロールを出力室でどのくらい置いておきますか？", "o": ["24 時間", "置く必要はない", "1 時間", "7 日間"]}, {"q": "出力に適した室内環境は？", "o": ["19〜25 °C、相対湿度 80 % 未満", "5〜15 °C、湿度は問わない", "30〜40 °C、湿度 80 % 超", "環境は仕上がりに影響しない"]}, {"q": "300 g の不織布メディアが EN 13501-1 で取得している防火等級は？", "o": ["B-s1,d0", "Type II", "F", "取得していない"]}, {"q": "防火認証つきのテキスタイルが必要な案件です。何を提案しますか？", "o": ["難燃テキスタイル：DS-SU-FRTX または DS-PE-FRTX", "標準テキスタイルならどれでも（すべて認証済み）", "ニスを 2 回塗った標準テキスタイル", "インク量を減らして出力した標準テキスタイル"]}, {"q": "排気装置は任意ですか？", "o": ["いいえ。稼働中は必ず必要", "はい。長時間のジョブのときだけ", "はい。部屋に窓があれば不要", "メタリックメディアのときだけ必要"]}]}, {"id": "D", "name": "デザイン", "cert": "DIMENSE Certified Designer", "q": [{"q": "DIMENSE データの正しいドキュメント設定は？", "o": ["CMYK Coated FOGRA39、8 bit、原寸 150 ppi", "RGB sRGB、16 bit、72 ppi", "CMYK、8 bit、原寸 600 ppi", "グレースケール、8 bit、150 ppi"]}, {"q": "レリーフ情報を持つ特色チャンネルの名前は？", "o": ["S", "Relief", "アルファチャンネル 1", "名前は自由"]}, {"q": "S チャンネルで、黒 100 % は何を意味しますか？", "o": ["Structural インクが出力され、その部分はフラットになる", "レリーフが最大になる", "その部分はカラーが出力されない", "その部分がカットされる"]}, {"q": "出力用データを保存する前に、S チャンネルのグレーはどうしますか？", "o": ["2 階調化して白と黒だけにする", "残す（グレーごとに高さが変わる）", "ハーフトーンに変換する", "ぼかす"]}, {"q": "1 mm メディアの場合、150 ppi での S チャンネルの最小線幅は？", "o": ["8 px（1.4 mm）", "1 px", "4 px（0.7 mm）", "30 px（5 mm）"]}, {"q": "では、Extra メディア（2 mm）の場合は？", "o": ["12 px（2 mm）", "8 px（1.4 mm）", "4 px（0.7 mm）", "最小値はない"]}, {"q": "150 ppi ではなく 300 ppi でデータを作るとどうなりますか？", "o": ["データが 4 倍重くなるが、レリーフは良くならない", "レリーフの高さが 2 倍になる", "プリンターがデータを受け付けない", "インク使用量が半分になる"]}, {"q": "出力に送るデータは？", "o": ["1 レイヤー、2 階調化済みの S 特色チャンネル 1 つの PDF", "全レイヤーと複数の S チャンネルを含む PSD", "画像の JPG と S チャンネルの JPG", "RGB の PNG"]}, {"q": "Illustrator で、S スウォッチを使うオブジェクトの設定は？", "o": ["特色 100 %、塗りにオーバープリント", "プロセスカラー 50 %", "乗算の透明効果", "非表示レイヤーに置く"]}, {"q": "木枠に張るキャンバスの場合、画像にどれだけ足しますか？", "o": ["各辺 4 cm", "足さない", "各辺 5 mm", "各辺 20 cm"]}]}, {"id": "O", "name": "DA-640 の操作", "cert": "DIMENSE Certified DA-640 Operator", "q": [{"q": "出力を始める前に毎回行うことは？", "o": ["ノズルチェック", "インクカートリッジの交換", "メディアプロファイルの再インストール", "排気装置を止める"]}, {"q": "S チャンネルをレリーフとして出力するために、VersaWorks 7 で有効にするものは？", "o": ["特殊項目の「Structural」", "ホワイトインク", "輪郭カット", "何も不要（常に有効）"]}, {"q": "RIP では各メディアをどのように設定しますか？", "o": ["メディアごとに SKU とプロファイルを登録する", "すべてのメディアに汎用プロファイル 1 つ", "厚みだけで設定する", "登録は不要"]}, {"q": "オーブンの工場出荷時の温度と RIP プロファイルの温度が違います。どちらが適用されますか？", "o": ["RIP プロファイルの温度", "工場出荷時の温度", "低いほう", "平均値"]}, {"q": "DA-640 とオーブンに必要な電源は？", "o": ["単相 200〜240 V、独立したブレーカーのコンセント 2 口", "他の機器と共用の 110 V コンセント 1 口", "三相 380 V", "延長コードを使えばどのコンセントでもよい"]}, {"q": "パネル間の推奨オーバーラップは？", "o": ["15〜20 mm", "0 mm", "2 mm", "100 mm"]}, {"q": "オーブン出口のエンボスライトは何のためのものですか？", "o": ["出力中のレリーフを確認するため", "インクを乾かすため", "ノズルを確認するため", "メディアを温めるため"]}, {"q": "Gold Matt のオーブン設定は、標準メディアと比べてどうですか？", "o": ["20〜25 °C 低い", "同じ", "50 °C 高い", "オーブンを切る"]}, {"q": "テキスタイルメディアで補正する収縮率は？", "o": ["幅 1 %、長さ 3 %", "補正しない", "両方向 10 %", "幅 3 %、長さ 1 %"]}, {"q": "Structural（S）インクを 80 % で使うメディアは？", "o": ["Pearl", "Matt", "Suede", "すべて"]}]}, {"id": "P", "name": "生産", "cert": "DIMENSE Certified Production Specialist", "q": [{"q": "壁面で 2 枚のパネルはどう継ぎますか？", "o": ["突き付け", "5 cm 重ねる", "3 mm 空ける", "表面からテープで留める"]}, {"q": "レリーフ面に接着剤がつきました。どうしますか？", "o": ["すぐに水で拭き取る", "乾かしてから削り取る", "溶剤で拭き取る", "何もしない（自然に消える）"]}, {"q": "DS-T2-PEA（Type II）の認証が有効になるために必要なものは？", "o": ["Marabu ClearShield Classic ニスの塗布", "特になし", "壁用塗料を 2 回塗り", "PVC ラミネート"]}, {"q": "ペインタブルに使う塗料は？", "o": ["水性のマットまたはセミマット塗料を 2〜3 回塗り", "溶剤系のつやありエナメルを厚く 1 回", "スプレーラッカーのみ", "塗装はできない"]}, {"q": "レリーフのみを出力し、あとから塗装するメディアは？", "o": ["DS-PLUS", "DS-SILVER", "DS-PEA-TX", "DS-GOLDM"]}, {"q": "ホテルの廊下は人通りが多い場所です。どのメディアを勧めますか？", "o": ["高耐久メディア：DS-HR-MAT または DS-HR-PEA", "標準テキスタイル", "塗装なしの DS-PLUS", "どれでも同じ"]}, {"q": "推奨されるサンプルサイズは？", "o": ["35 × 50 cm または 50 × 70 cm", "10 × 10 cm", "A4 のみ", "160 cm 幅のパネル 1 枚"]}, {"q": "DS Media のロールの保管方法は？", "o": ["箱を閉じたまま、5〜35 °C で", "箱から出して、オーブンのそばに", "屋外でカバーをかけて", "0 °C 以下の冷蔵室で"]}, {"q": "Sikafloor-304 W の可使時間は約 30 分です。作業上、何を意味しますか？", "o": ["その時間内に塗る分だけを混ぜる", "塗る前に 30 分待つ", "30 分で乾燥する", "30 分間かき混ぜる"]}, {"q": "接着剤 Roman PRO-838 の使い方は？", "o": ["希釈せず、薄く塗り、10 °C 以上で使用", "水で 1:1 に希釈", "レリーフ面に厚く塗る", "5 °C 以下でのみ使用"]}]}], "lang": "ja"};</script>
+<script src="../assets/js/exam.js"></script>
+
+</main>
+<footer>
+<span>© Roland DG Corporation · DIMENSE Academy</span>
+<span><a href="https://www.dimense.com">dimense.com</a> · <a href="https://www.rolanddg.com">rolanddg.com</a> · <a href="access.html">アクセス権</a></span>
+</footer>
+</body>
+</html>
