@@ -32,6 +32,14 @@ function addTile(name,w,h,data){ // data: 1 = black (structural ink), 0 = white
   PAT.push(m);PIDX[m.id]=PAT.length-1;return m}
 function tileFromImage(name,im){var w=im.naturalWidth||im.width,h=im.naturalHeight||im.height,k=Math.min(1,2000/Math.max(w,h));w=Math.round(w*k);h=Math.round(h*k);var c=document.createElement('canvas');c.width=w;c.height=h;var x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(im,0,0,w,h);
   var d=x.getImageData(0,0,w,h).data,o=new Uint8Array(w*h);for(var i=0;i<w*h;i++)o[i]=(d[i*4]*0.299+d[i*4+1]*0.587+d[i*4+2]*0.114)<128?1:0;return addTile(name,w,h,o)}
+var LIB={sprite:null};
+function libTile(it,i){var m={id:'d'+it.f.replace(/\D/g,''),name:it.n,lazy:'../assets/motifs/'+it.f,si:i,w:it.w,h:it.h,d:null,auto:it.a};
+  m.f=function(x,y,p){var sc=p/8*m.auto;return m.d[(mod(y/sc,m.h)|0)*m.w+(mod(x/sc,m.w)|0)]===1};PAT.push(m);PIDX[m.id]=PAT.length-1}
+function loadTile(m){if(m.d||!m.lazy)return Promise.resolve();if(m.pr)return m.pr;return m.pr=new Promise(function(ok){var im=new Image();
+  im.onload=function(){var c=document.createElement('canvas');c.width=m.w;c.height=m.h;var x=c.getContext('2d');x.drawImage(im,0,0,m.w,m.h);var d=x.getImageData(0,0,m.w,m.h).data,o=new Uint8Array(m.w*m.h);for(var i=0;i<o.length;i++)o[i]=d[i*4]<128?1:0;m.d=o;ok()};
+  im.onerror=function(){console.error('motif not loaded',m.name);m.pr=null;m.w=m.h=1;m.d=new Uint8Array(1);ok()};im.src=m.lazy})}
+function ensure(ids){return Promise.all(ids.filter(function(id){return PIDX[id]!==undefined}).map(function(id){return loadTile(PAT[PIDX[id]])}))}
+function planIds(){var a=[];st.vars.forEach(function(v){a=a.concat(v.assign,v.tone)});return a}
 function parsePat(buf){ // Adobe Photoshop pattern file (8BPT)
   var dv=new DataView(buf),p=0,out=[];function u8(){return dv.getUint8(p++)}function u16(){p+=2;return dv.getUint16(p-2)}function u32(){p+=4;return dv.getUint32(p-4)}
   if(u32()!==0x38425054)throw new Error('not a .pat file');u16();var count=u32();
@@ -202,7 +210,9 @@ function put(cv,W,H,data){cv.width=W;cv.height=H;cv.getContext('2d').putImageDat
 function gray(S,n){var o=new Uint8ClampedArray(n*4);for(var i=0;i<n;i++){o[i*4]=o[i*4+1]=o[i*4+2]=S[i];o[i*4+3]=255}return o}
 function nameOf(id){return id==='raised'?T.raised:id==='sunken'?T.sunken:(T.pat[id]||PAT[PIDX[id]].name)}
 function thumb(id){ // small swatch of a motif, cached
-  if(thumb.c[id])return thumb.c[id];var n=72,c=document.createElement('canvas');c.width=c.height=n;var x=c.getContext('2d'),d=x.createImageData(n,n),f=id==='raised'||id==='sunken'?null:PAT[PIDX[id]].f;
+  if(thumb.c[id])return thumb.c[id];var n=72,c=document.createElement('canvas');c.width=c.height=n;var x=c.getContext('2d'),lm=PAT[PIDX[id]];
+  if(lm&&lm.lazy){if(!LIB.sprite)return c.toDataURL();x.drawImage(LIB.sprite,(lm.si%24)*72,((lm.si/24)|0)*72,72,72,0,0,72,72);return thumb.c[id]=c.toDataURL()}
+  var d=x.createImageData(n,n),f=id==='raised'||id==='sunken'?null:PAT[PIDX[id]].f;
   for(var i=0;i<n*n;i++){var v=id==='raised'?255:id==='sunken'?0:(f((i%n)*2.2,((i/n)|0)*2.2,8)?0:255);d.data[i*4]=d.data[i*4+1]=d.data[i*4+2]=v;d.data[i*4+3]=255}
   x.putImageData(d,0,0);return thumb.c[id]=c.toDataURL()}
 thumb.c={};
@@ -232,7 +242,7 @@ function zonesUI(){
   var box=$('zones'),plan=st.vars[st.sel];box.innerHTML='';
   function row(sw,label,id,cb){var r=document.createElement('button');r.type='button';r.className='zbtn';
     r.innerHTML='<span class="sw"></span><img alt=""><span class="zt"><b></b><span></span></span>';r.children[0].style.background=sw;r.children[1].src=thumb(id);r.querySelector('b').textContent=label;r.querySelector('.zt span').textContent=nameOf(id);
-    r.onclick=function(){pick(id,function(v){cb(v);zonesUI();draw(st.sel)})};box.appendChild(r)}
+    r.onclick=function(){pick(id,function(v){cb(v);busy(true,T.working);ensure([v]).then(function(){busy(false,'');zonesUI();draw(st.sel)})})};box.appendChild(r)}
   if(isPhoto()){row('#1a2230',T.dark,plan.tone[0],function(v){plan.tone[0]=v});row('#7d8696',T.mid,plan.tone[1],function(v){plan.tone[1]=v});
     var p=document.createElement('p');p.className='hint';p.textContent=T.light;box.appendChild(p)}
   else st.an.zones.forEach(function(z,i){row('rgb('+z.rgb.join(',')+')',(z.bg?T.bg+' · ':'')+Math.round(z.frac*100)+'%',plan.assign[i],function(v){plan.assign[i]=v})})}
@@ -245,7 +255,7 @@ function pick(cur,cb){var dlg=$('pick'),grid=$('pickG'),q=$('pickQ');q.value='';
 $('pickX').onclick=function(){$('pick').close()};
 function busy(on,msg){st.busy=on;$('status').textContent=msg||'';document.body.classList.toggle('working',on)}
 function later(f){setTimeout(f,30)}
-function run(reAn,rePlan){if(!st.img)return;busy(true,T.working);later(function(){try{var fresh=reAn||!st.an;if(fresh)analyse();syncPlans(fresh||rePlan);draw();zonesUI();$('work').hidden=false;$('empty').hidden=true;busy(false,'');if(window.__after)window.__after()}catch(e){busy(false,T.error);console.error(e)}})}
+function run(reAn,rePlan){if(!st.img)return;busy(true,T.working);later(function(){libReady.then(function(){var fresh=reAn||!st.an;if(fresh)analyse();syncPlans(fresh||rePlan);return ensure(planIds())}).then(function(){draw();zonesUI();$('work').hidden=false;$('empty').hidden=true;busy(false,'');if(window.__after)window.__after()}).catch(function(e){busy(false,T.error);console.error(e)})})}
 function load(src){var im=new Image();im.onload=function(){st.img=im;st.ppi=150;st.ppiKnown=false;st.note='';st.an=null;st.sel=0;st.seed=0;run(true)};im.onerror=function(){busy(false,T.error)};im.src=src}
 function saveBlob(b,name){var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},4000)}
 function save(cv,name){cv.toBlob(function(b){saveBlob(b,name)},'image/png')}
@@ -278,8 +288,9 @@ function addFiles(files){var jobs=[].map.call(files,function(f){var nm=f.name.re
   return decodeFile(f).then(function(r){return tileFromImage(nm,r.src)?1:0})});
   busy(true,T.working);return Promise.all(jobs.map(function(j){return Promise.resolve(j).catch(function(e){console.error(e);return 0})})).then(function(r){var n=r.reduce(function(a,b){return a+b},0);busy(false,T.added.replace('{n}',n).replace('{t}',PAT.length));$('motN').textContent=T.avail.replace('{t}',PAT.length)})}
 $('motifs').addEventListener('change',function(e){addFiles(e.target.files)});
-// bundled library: assets/motifs/index.json lists the tiles ([{n:name,f:file}])
-fetch('../assets/motifs/index.json').then(function(r){return r.json()}).then(function(list){var left=list.length;list.forEach(function(it){var im=new Image();im.onload=im.onerror=function(){if(im.naturalWidth)tileFromImage(it.n,im);if(--left===0)$('motN').textContent=T.avail.replace('{t}',PAT.length)};im.src='../assets/motifs/'+it.f})}).catch(function(){});
+// bundled DIMENSE library: assets/motifs/index.json lists the tiles ([{n:name,f:file,w,h,a:scale}]); tiles load on demand, thumbnails come from one sprite
+var libReady=fetch('../assets/motifs/index.json').then(function(r){return r.json()}).then(function(list){list.forEach(libTile);
+  return new Promise(function(ok){var im=new Image();im.onload=function(){LIB.sprite=im;ok()};im.onerror=ok;im.src='../assets/motifs/thumbs.png'})}).catch(function(){}).then(function(){$('motN').textContent=T.avail.replace('{t}',PAT.length)});
 $('motN').textContent=T.avail.replace('{t}',PAT.length);
 // test hooks
 if(/[?&]n=(\d)/.test(location.search)){st.nopt=+RegExp.$1;$('oN').value=st.nopt}
