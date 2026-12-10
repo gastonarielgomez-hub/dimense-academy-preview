@@ -72,7 +72,7 @@ function buildPdf(W,H,jpg,S,cm){var row=(W+7)>>3,bits=new Uint8Array(row*H);for(
     var xr=pos,t='xref\n0 9\n0000000000 65535 f \n';for(var i=1;i<=8;i++)t+=('0000000000'+off[i]).slice(-10)+' 00000 n \n';
     add(t+'trailer\n<< /Size 9 /Root 1 0 R >>\nstartxref\n'+xr+'\n%%EOF\n');return new Blob(parts,{type:'application/pdf'})})}
 var SIZES={'35x50':[2067,2953],'50x70':[2953,4134]};
-var st={img:null,min:8,size:'35x50',method:'auto',scale:1,an:null,assign:[],busy:false};
+var st={img:null,min:8,size:'orig',cw:100,method:'auto',scale:1,an:null,assign:[],busy:false};
 
 function boxBlur(src,w,h,r,passes){ // separable running mean on Float32Array
   r=Math.max(1,Math.round(r));var a=src,b=new Float32Array(w*h),n=2*r+1,x,y,s,i;
@@ -88,7 +88,12 @@ function lab(r,g,b){function l(c){c/=255;return c>0.04045?Math.pow((c+0.055)/1.0
 function cropTo(W,H){var im=st.img,iw=im.naturalWidth||im.width,ih=im.naturalHeight||im.height,k=Math.max(W/iw,H/ih),sw=W/k,sh=H/k;
   var c=document.createElement('canvas');c.width=W;c.height=H;var x=c.getContext('2d',{willReadFrequently:true});x.imageSmoothingQuality='high';
   x.drawImage(im,(iw-sw)/2,(ih-sh)/2,sw,sh,0,0,W,H);return c}
-function full(){var s=SIZES[st.size],im=st.img,land=(im.naturalWidth||im.width)>(im.naturalHeight||im.height);return land?[s[1],s[0]]:[s[0],s[1]]}
+function full(){var im=st.img,iw=im.naturalWidth||im.width,ih=im.naturalHeight||im.height,w,h;
+  if(st.size==='orig'){w=iw;h=ih}else if(st.size==='custom'){w=Math.max(60,Math.round(st.cw/2.54*150));h=Math.max(60,Math.round(w*ih/iw))}
+  else{var s=SIZES[st.size];return iw>ih?[s[1],s[0]]:[s[0],s[1]]}
+  var k=Math.min(1,Math.sqrt(40e6/(w*h)));return[Math.round(w*k),Math.round(h*k)]}
+function cmOf(F){return[(F[0]/150*2.54),(F[1]/150*2.54)]}
+function label(){var c=cmOf(full());return c[0].toFixed(1)+'x'+c[1].toFixed(1)}
 
 function analyse(){
   var F=full(),k0=1000/Math.max(F[0],F[1]),w=Math.round(F[0]*k0),h=Math.round(F[1]*k0),n=w*h;
@@ -164,7 +169,7 @@ function draw(){
   $('cvO').width=W;$('cvO').height=H;$('cvO').getContext('2d').drawImage(c,0,0);
   put($('cvS'),W,H,gray(S,W*H));put($('cvR'),W,H,relief(rgba,S,W,H,k));
   var ink=0;for(var i=0;i<S.length;i++)if(!S[i])ink++;
-  $('info').textContent=T.info.replace('{m}',isPhoto()?T.mImage:T.mGraphic).replace('{w}',F[0]).replace('{h}',F[1]).replace('{i}',Math.round(ink/S.length*100)).replace('{l}',st.min);
+  $('info').textContent=T.info.replace('{m}',isPhoto()?T.mImage:T.mGraphic).replace('{cm}',cmOf(F).map(function(v){return v.toFixed(1)}).join(' × ')).replace('{w}',F[0]).replace('{h}',F[1]).replace('{i}',Math.round(ink/S.length*100)).replace('{l}',st.min);
 }
 function zonesUI(){
   var box=$('zones');box.innerHTML='';
@@ -186,16 +191,17 @@ var dz=$('drop');['dragover','dragenter'].forEach(function(n){dz.addEventListene
 dz.addEventListener('drop',function(e){var f=e.dataTransfer.files[0];if(f&&/^image\//.test(f.type))load(URL.createObjectURL(f))});
 document.querySelectorAll('[data-sample]').forEach(function(b){b.addEventListener('click',function(){load(b.dataset.sample)})});
 $('oMin').onchange=function(e){st.min=+e.target.value;run(false)};
-$('oSize').onchange=function(e){st.size=e.target.value;run(true)};
+$('oSize').onchange=function(e){st.size=e.target.value;$('cwBox').hidden=st.size!=='custom';run(true)};
+$('oCw').onchange=function(e){st.cw=Math.min(500,Math.max(5,+e.target.value||100));e.target.value=st.cw;run(true)};
 $('oMethod').onchange=function(e){st.method=e.target.value;run(false)};
 $('oScale').oninput=function(e){st.scale=+e.target.value;$('oScaleV').textContent=st.scale.toFixed(1)+'×';draw()};
-$('dS').onclick=function(){if(!st.an)return;busy(true,T.exporting);later(function(){var F=full(),S=render(F[0],F[1],true),k=render.check,c=document.createElement('canvas');put(c,F[0],F[1],gray(S,F[0]*F[1]));save(c,'DIMENSE_S-channel_'+st.size+'cm_150ppi.png');busy(false,T.checked.replace('{f}',(k.fixed*100).toFixed(2)).replace('{l}',(k.left*100).toFixed(2)))})};
+$('dS').onclick=function(){if(!st.an)return;busy(true,T.exporting);later(function(){var F=full(),S=render(F[0],F[1],true),k=render.check,c=document.createElement('canvas');put(c,F[0],F[1],gray(S,F[0]*F[1]));save(c,'DIMENSE_S-channel_'+label()+'cm_150ppi.png');busy(false,T.checked.replace('{f}',(k.fixed*100).toFixed(2)).replace('{l}',(k.left*100).toFixed(2)))})};
 function blobBytes(cv,type,q){return new Promise(function(ok){cv.toBlob(function(b){b.arrayBuffer().then(function(a){ok(new Uint8Array(a))})},type,q)})}
 function saveBlob(b,name){var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},4000)}
-function makePdf(){var F=full(),S=render(F[0],F[1],true),chk=render.check,land=F[0]>F[1],sz=st.size.split('x').map(Number),cm=land?[sz[1],sz[0]]:sz;
+function makePdf(){var F=full(),S=render(F[0],F[1],true),chk=render.check,cm=cmOf(F);
   return blobBytes(cropTo(F[0],F[1]),'image/jpeg',0.95).then(function(j){return buildPdf(F[0],F[1],j,S,cm)}).then(function(b){return{blob:b,check:chk,S:S,W:F[0],H:F[1]}})}
 window.__makePdf=makePdf;
-$('dP').onclick=function(){if(!st.an)return;busy(true,T.exporting);later(function(){makePdf().then(function(r){saveBlob(r.blob,'DIMENSE_'+st.size+'cm_S.pdf');busy(false,T.checked.replace('{f}',(r.check.fixed*100).toFixed(2)).replace('{l}',(r.check.left*100).toFixed(2)))}).catch(function(e){console.error(e);busy(false,T.error)})})};
+$('dP').onclick=function(){if(!st.an)return;busy(true,T.exporting);later(function(){makePdf().then(function(r){saveBlob(r.blob,'DIMENSE_'+label()+'cm_S.pdf');busy(false,T.checked.replace('{f}',(r.check.fixed*100).toFixed(2)).replace('{l}',(r.check.left*100).toFixed(2)))}).catch(function(e){console.error(e);busy(false,T.error)})})};
 function addFiles(files){var jobs=[].map.call(files,function(f){var nm=f.name.replace(/\.[^.]+$/,'');
   if(/\.pat$/i.test(f.name))return f.arrayBuffer().then(function(b){return parsePat(b).map(function(t){return addTile(t.name,t.w,t.h,t.data)}).filter(Boolean).length});
   return new Promise(function(ok){var im=new Image();im.onload=function(){ok(tileFromImage(nm,im)?1:0)};im.onerror=function(){ok(0)};im.src=URL.createObjectURL(f)})});
@@ -203,7 +209,7 @@ function addFiles(files){var jobs=[].map.call(files,function(f){var nm=f.name.re
 $('motifs').addEventListener('change',function(e){addFiles(e.target.files)});
 window.__addPat=function(url){return fetch(url).then(function(r){return r.arrayBuffer()}).then(function(b){var a=parsePat(b);return a.map(function(t){var m=addTile(t.name,t.w,t.h,t.data);return t.name+' '+t.w+'x'+t.h+(m?' ok '+m.name:' rejected')}).join(' | ')})};
 [1,2,3,6].forEach(function(n){var im=new Image();im.onload=function(){tileFromImage('DIMENSE '+n,im);if(st.an)zonesUI()};im.src='../assets/motifs/dimense-'+n+'.png'});
-$('dC').onclick=function(){if(!st.an)return;busy(true,T.exporting);later(function(){var F=full();save(cropTo(F[0],F[1]),'DIMENSE_image_'+st.size+'cm_150ppi.png');busy(false,'')})};
+$('dC').onclick=function(){if(!st.an)return;busy(true,T.exporting);later(function(){var F=full();save(cropTo(F[0],F[1]),'DIMENSE_image_'+label()+'cm_150ppi.png');busy(false,'')})};
 $('dR').onclick=function(){save($('cvR'),'DIMENSE_relief-preview.png')};
 if(/[?&]bench=1/.test(location.search))window.__bench=function(){var F=full(),t=performance.now(),S=render(F[0],F[1],true),k=0;for(var i=0;i<S.length;i++)if(S[i]!==0&&S[i]!==255)k++;return Math.round(performance.now()-t)+'ms '+F.join('x')+' nonBW='+k+' bnd='+st.an.bnd.toFixed(3)};
 if(/[?&]demo=(\w+)/.test(location.search))load('../assets/img/'+(RegExp.$1==='photo'?'tex-bluesplash':'sample-graphic')+'.jpg');
