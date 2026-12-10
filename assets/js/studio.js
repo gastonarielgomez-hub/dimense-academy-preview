@@ -24,14 +24,16 @@ function erodeRun(src,w,h,r,val){ // square erosion of pixels equal to val, wrap
   for(y=0;y<h;y++)for(x=0;x<w;x++){ok=1;for(k=-r;k<=r;k++)if(!a[mod(y+k,h)*w+x]){ok=0;break}b[y*w+x]=ok}return b}
 function lostAt(t,r,val){ // share of val pixels that would disappear in an opening of radius r
   var e=erodeRun(t.data,t.w,t.h,r,val),d=erodeRun(e,t.w,t.h,r,0),n=0,keep=0;for(var i=0;i<t.data.length;i++)if(t.data[i]===val){n++;if(!d[i])keep++}return n?1-keep/n:0}
-function addTile(name,w,h,data){ // data: 1 = black (structural ink), 0 = white
-  if(w<8||h<8||w*h>6e6)return null;var t={w:w,h:h,data:data},auto=1,F=[1,1.5,2,3,4];
+function addTile(name,w,h,data,s){ // data: 1 = black (structural ink), 0 = white; s = source pixels per stored pixel
+  s=s||1;while(w<8||h<8){var nw=w<8?w*8:w,nh=h<8?h*8:h,nd=new Uint8Array(nw*nh);for(var b=0;b<nw*nh;b++)nd[b]=data[(((b/nw)|0)%h)*w+(b%nw)%w];data=nd;w=nw;h=nh}
+  if(w*h>9e6)return null;var t={w:w,h:h,data:data},auto=1,F=[1,1.5,2,3,4];
+  if(w>600||h>600){var tw=Math.min(w,600),th=Math.min(h,600),td=new Uint8Array(tw*th);for(var ty=0;ty<th;ty++)td.set(data.subarray(ty*w,ty*w+tw),ty*tw);t={w:tw,h:th,data:td}} // thin-stroke test on a sample, for speed
   var ink=0;for(var i=0;i<data.length;i++)ink+=data[i];ink/=data.length;if(ink<0.03||ink>0.97)return null;
-  for(var k=0;k<F.length;k++){auto=F[k];var r=Math.max(1,Math.floor(3/auto));if(auto>=4||(lostAt(t,r,1)<0.25&&lostAt(t,r,0)<0.25))break}
-  var m={id:'t'+(PAT.length),name:name+(auto>1?' ×'+auto:''),tile:t,auto:auto,f:function(x,y,p){var sc=p/8*auto;return data[(mod(y/sc,h)|0)*w+(mod(x/sc,w)|0)]===1}};
+  for(var k=0;k<F.length;k++){auto=F[k];var r=Math.floor(3/(auto*s)+1e-9);if(auto>=4||r<1||(lostAt(t,r,1)<0.25&&lostAt(t,r,0)<0.25))break}
+  var m={id:'t'+(PAT.length),name:name+(auto>1?' ×'+auto:''),tile:t,auto:auto,f:function(x,y,p){var sc=p/8*auto*s;return data[(mod(y/sc,h)|0)*w+(mod(x/sc,w)|0)]===1}};
   PAT.push(m);PIDX[m.id]=PAT.length-1;return m}
-function tileFromImage(name,im){var w=im.naturalWidth||im.width,h=im.naturalHeight||im.height,k=Math.min(1,2000/Math.max(w,h));w=Math.round(w*k);h=Math.round(h*k);var c=document.createElement('canvas');c.width=w;c.height=h;var x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(im,0,0,w,h);
-  var d=x.getImageData(0,0,w,h).data,o=new Uint8Array(w*h);for(var i=0;i<w*h;i++)o[i]=(d[i*4]*0.299+d[i*4+1]*0.587+d[i*4+2]*0.114)<128?1:0;return addTile(name,w,h,o)}
+function tileFromImage(name,im){var w=im.naturalWidth||im.width,h=im.naturalHeight||im.height,k=Math.min(1,3000/Math.max(w,h));w=Math.round(w*k);h=Math.round(h*k);var c=document.createElement('canvas');c.width=w;c.height=h;var x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(im,0,0,w,h);
+  var d=x.getImageData(0,0,w,h).data,o=new Uint8Array(w*h);for(var i=0;i<w*h;i++)o[i]=(d[i*4]*0.299+d[i*4+1]*0.587+d[i*4+2]*0.114)<128?1:0;return addTile(name,w,h,o,1/k)}
 var LIB={sprite:null};
 function libTile(it,i){var m={id:'d'+it.f.replace(/\D/g,''),name:it.n,lazy:'../assets/motifs/'+it.f,si:i,w:it.w,h:it.h,d:null,auto:it.a};
   m.f=function(x,y,p){var sc=p/8*m.auto;return m.d[(mod(y/sc,m.h)|0)*m.w+(mod(x/sc,m.w)|0)]===1};PAT.push(m);PIDX[m.id]=PAT.length-1}
@@ -52,9 +54,9 @@ function parsePat(buf){ // Adobe Photoshop pattern file (8BPT)
       else{var cnt=[];for(y=0;y<chh;y++)cnt.push(u16());for(y=0;y<chh;y++){var q=p,e=p+cnt[y],xo=0,line=new Uint8Array(row);while(q<e&&xo<row){var b=dv.getInt8(q++);if(b>=0){for(i=0;i<=b&&xo<row;i++)line[xo++]=dv.getUint8(q++)}else if(b!==-128){var v=dv.getUint8(q++);for(i=0;i<=-b&&xo<row;i++)line[xo++]=v}}
           for(x=0;x<cw;x++)px[y*cw+x]=line[x*bps];p=e}}
       if(chans.length<4&&cw===w&&chh===h)chans.push(px);p=cend}
-    p=end;if(!chans.length||w*h>6e6)continue;var d=new Uint8Array(w*h);
-    for(i=0;i<w*h;i++){var g=mode===3&&chans.length>=3?chans[0][i]*0.299+chans[1][i]*0.587+chans[2][i]*0.114:mode===4&&chans.length>=4?Math.min(chans[0][i],chans[1][i],chans[2][i],chans[3][i]):chans[0][i];d[i]=g<128?1:0}
-    out.push({name:name||('Pattern '+(n+1)),w:w,h:h,data:d})}
+    p=end;if(!chans.length||w*h>1.5e8)continue;var sk=Math.max(1,Math.ceil(Math.sqrt(w*h/9e6))),ow=Math.floor(w/sk),oh=Math.floor(h/sk),d=new Uint8Array(ow*oh);
+    for(var oi=0;oi<ow*oh;oi++){i=((oi/ow)|0)*sk*w+(oi%ow)*sk;var g=mode===3&&chans.length>=3?chans[0][i]*0.299+chans[1][i]*0.587+chans[2][i]*0.114:mode===4&&chans.length>=4?Math.min(chans[0][i],chans[1][i],chans[2][i],chans[3][i]):chans[0][i];d[oi]=g<128?1:0}
+    out.push({name:name||('Pattern '+(n+1)),w:ow,h:oh,data:d,s:sk})}
   return out}
 // ---- minimum line: flip runs narrower than wmin (image borders excluded), black then white then black
 function thinPass(S,W,H,wmin,val,count){var other=255-val,n=0,x,y,st0;
@@ -284,7 +286,7 @@ $('dS').onclick=function(){if(!st.an)return;busy(true,T.exporting);later(functio
 $('dC').onclick=function(){if(!st.an)return;busy(true,T.exporting);later(function(){var F=full();save(cropTo(F[0],F[1]),'DIMENSE_image_'+label()+'cm_150ppi.png');busy(false,'')})};
 $('dR').onclick=function(){if(!st.an)return;var F=full(),q=1600/Math.max(F[0],F[1]),W=Math.round(F[0]*q),H=Math.round(F[1]*q),c=cropTo(W,H),S=render(W,H,false,st.vars[st.sel]),o=document.createElement('canvas');put(o,W,H,relief(c.getContext('2d').getImageData(0,0,W,H).data,S,W,H,q));save(o,'DIMENSE_relief-preview_'+tag()+'.png')};
 function addFiles(files){var jobs=[].map.call(files,function(f){var nm=f.name.replace(/\.[^.]+$/,'');
-  if(/\.pat$/i.test(f.name))return f.arrayBuffer().then(function(b){return parsePat(b).map(function(t){return addTile(t.name,t.w,t.h,t.data)}).filter(Boolean).length});
+  if(/\.pat$/i.test(f.name))return f.arrayBuffer().then(function(b){return parsePat(b).map(function(t){return addTile(t.name,t.w,t.h,t.data,t.s)}).filter(Boolean).length});
   return decodeFile(f).then(function(r){return tileFromImage(nm,r.src)?1:0})});
   busy(true,T.working);return Promise.all(jobs.map(function(j){return Promise.resolve(j).catch(function(e){console.error(e);return 0})})).then(function(r){var n=r.reduce(function(a,b){return a+b},0);busy(false,T.added.replace('{n}',n).replace('{t}',PAT.length));$('motN').textContent=T.avail.replace('{t}',PAT.length)})}
 $('motifs').addEventListener('change',function(e){addFiles(e.target.files)});
