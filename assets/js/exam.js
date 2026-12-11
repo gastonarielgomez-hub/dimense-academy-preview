@@ -20,7 +20,7 @@
   function stop() { if (tick) clearInterval(tick); tick = null; timer.textContent = ''; }
   function select(id) {
     stop(); cur = D.exams.filter(function (x) { return x.id === id; })[0] || D.exams[0];
-    form.hidden = true; res.hidden = true; cert.hidden = true; startBox.hidden = false;
+    form.hidden = true; res.hidden = true; cert.hidden = true; startBox.hidden = false; userRow();
     intro.textContent = cur.cert + ' · ' + U.intro; go.textContent = U.start + ' · ' + cur.name;
     drawTabs();
   }
@@ -66,12 +66,21 @@
     res.appendChild(el('p', 'big', fmt(U.score, { c: ok, t: sets.length, p: pct })));
     res.appendChild(el('p', '', pass ? U.passP : U.failP));
     var row = el('div', 'dlb');
-    if (pass) { savePass(cur.id); drawTabs(); var cb = el('button', 'btn', U.certBtn); cb.type = 'button'; cb.onclick = showCert; row.appendChild(cb); }
+    if (pass) { savePass(cur.id); drawTabs(); var cb = el('button', 'btn', U.certBtn); cb.type = 'button'; cb.onclick = function () { showCert(false); }; row.appendChild(cb); }
     var rb = el('button', 'btn ghost', U.retry); rb.type = 'button'; rb.onclick = start; row.appendChild(rb);
-    res.appendChild(row); res.scrollIntoView({ block: 'start' });
+    res.appendChild(row); userRow(); res.scrollIntoView({ block: 'start' });
   }
   function dateStr(d) { try { return d.toLocaleDateString(D.lang, { year: 'numeric', month: 'long', day: 'numeric' }); } catch (e) { return d.toISOString().slice(0, 10); } }
-  function showCert() {
+  function allThree() { var p = passed(); return p.D && p.O && p.P; }
+  function userRow() {
+    var old = $('exUser'); if (old) old.remove();
+    var box = el('div', 'exres' + (allThree() ? ' ok' : '')); box.id = 'exUser'; box.style.marginTop = '20px';
+    box.appendChild(el('h3', '', U.userCert)); box.appendChild(el('p', '', allThree() ? U.userP : U.userNote));
+    if (allThree()) { var r = el('div', 'dlb'), ub = el('button', 'btn', U.userBtn); ub.type = 'button'; ub.onclick = function () { showCert(true); }; r.appendChild(ub); box.appendChild(r); }
+    startBox.parentNode.insertBefore(box, cert);
+  }
+  function showCert(user) {
+    user = user === true;
     cert.hidden = false; cert.textContent = '';
     var bar = el('div', 'certbar'), lab = el('label', '', U.name), inp = el('input'); inp.type = 'text'; inp.id = 'cName'; inp.placeholder = U.namePh; inp.maxLength = 60; lab.htmlFor = 'cName';
     var pb = el('button', 'btn', U.printBtn); pb.type = 'button'; pb.onclick = function () { window.print(); };
@@ -81,12 +90,12 @@
     ['tl', 'tr', 'bl', 'br'].forEach(function (k) { c.appendChild(el('div', 'cm ' + k)); });
     c.appendChild(el('div', 'wm', U.sample));
     c.appendChild(el('p', 'ck', 'Roland DG · DIMENSE Academy · ' + U.certK));
-    c.appendChild(el('h3', '', cur.cert));
+    c.appendChild(el('h3', '', user ? U.userCert : cur.cert));
     c.appendChild(el('p', 'cl', U.certL));
     var nm = el('p', 'cn', U.namePh); nm.id = 'cShow'; c.appendChild(nm);
-    c.appendChild(el('p', 'cl', U.certM + ' · ' + cur.name));
+    c.appendChild(el('p', 'cl', user ? U.userM : U.certM + ' · ' + cur.name));
     var f = el('div', 'cf');
-    [[U.certD, dateStr(now)], [U.certV, dateStr(end)], [U.certN, 'SAMPLE-' + cur.id + '-0000']].forEach(function (x) { var d = el('div'); d.appendChild(el('span', '', x[0])); d.appendChild(el('b', '', x[1])); f.appendChild(d); });
+    [[U.certD, dateStr(now)], [U.certV, dateStr(end)], [U.certN, 'SAMPLE-' + (user ? 'DCU' : cur.id) + '-0000']].forEach(function (x) { var d = el('div'); d.appendChild(el('span', '', x[0])); d.appendChild(el('b', '', x[1])); f.appendChild(d); });
     c.appendChild(f); cert.appendChild(c);
     inp.oninput = function () { nm.textContent = inp.value.trim() || U.namePh; };
     cert.scrollIntoView({ block: 'start' }); inp.focus({ preventScroll: true });
